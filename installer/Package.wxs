@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MdViewer — MSI per-utente (nessun diritto di amministratore).
+  Installa in %LocalAppData%\Programs\MdViewer e registra le associazioni .md in HKCU.
+  Nota: Windows 10/11 non permette a un installer di impostarsi come app predefinita
+  (UserChoice è protetto): l'utente sceglie MdViewer una volta da "Apri con" o da Impostazioni.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+
+  <Package Name="MdViewer"
+           Manufacturer="tartarismo"
+           Version="$(var.Version)"
+           UpgradeCode="6B0F7C52-3A8E-4D7B-9C61-2F4E8A1D5B30"
+           Scope="perUser"
+           Language="1040"
+           Codepage="1252"
+           Compressed="yes">
+
+    <SummaryInformation Description="MdViewer – lettore Markdown in sola lettura" Manufacturer="tartarismo" />
+
+    <MajorUpgrade DowngradeErrorMessage="È già installata una versione più recente di MdViewer." AllowSameVersionUpgrades="yes" />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AppIcon" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+    <Property Id="ARPCOMMENTS" Value="Lettore Markdown in sola lettura con diagrammi Mermaid" />
+
+    <!-- Cartella dati utente (impostazioni + cache WebView2), rimossa alla disinstallazione -->
+    <Property Id="USERDATAFOLDER">
+      <RegistrySearch Id="UserDataFolderSearch" Root="HKCU" Key="Software\MdViewer" Name="UserDataFolder" Type="raw" />
+    </Property>
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsDir" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="MdViewer" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Main" Title="MdViewer" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentGroupRef Id="Associations" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Component Id="MainExecutable" Guid="8C3F1E27-5B44-4E0A-A0B3-7F2D9C61E4A1">
+        <File Id="MdViewerExe" Source="$(var.PublishDir)MdViewer.exe" KeyPath="no" Checksum="yes" />
+        <RegistryValue Root="HKCU" Key="Software\MdViewer" Name="InstallFolder" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+        <RegistryValue Root="HKCU" Key="Software\MdViewer" Name="UserDataFolder" Type="string" Value="[LocalAppDataFolder]MdViewer" />
+        <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
+        <RemoveFolder Id="RemoveProgramsDir" Directory="ProgramsDir" On="uninstall" />
+        <util:RemoveFolderEx On="uninstall" Property="USERDATAFOLDER" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+
+  <Fragment>
+    <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder" Guid="E1A7D2B9-46C3-4F58-8B0E-93D6A5C2F710">
+      <Shortcut Id="MdViewerShortcut" Name="MdViewer" Description="Lettore Markdown in sola lettura"
+                Target="[INSTALLFOLDER]MdViewer.exe" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" />
+      <RegistryValue Root="HKCU" Key="Software\MdViewer" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+  </Fragment>
+
+  <Fragment>
+    <ComponentGroup Id="Associations">
+      <Component Id="ProgIdRegistration" Directory="INSTALLFOLDER" Guid="0D9B6F43-2C17-4A8E-B5D1-6E3F7A9C2B84">
+        <!-- ProgID -->
+        <RegistryKey Root="HKCU" Key="Software\Classes\MdViewer.Markdown">
+          <RegistryValue Type="string" Value="Documento Markdown" KeyPath="yes" />
+          <RegistryValue Name="FriendlyTypeName" Type="string" Value="Documento Markdown" />
+          <RegistryValue Key="DefaultIcon" Type="string" Value="&quot;[INSTALLFOLDER]MdViewer.exe&quot;,0" />
+          <RegistryValue Key="shell\open" Name="FriendlyAppName" Type="string" Value="MdViewer" />
+          <RegistryValue Key="shell\open\command" Type="string" Value="&quot;[INSTALLFOLDER]MdViewer.exe&quot; &quot;%1&quot;" />
+        </RegistryKey>
+
+        <!-- "Apri con" per ogni estensione -->
+        <RegistryValue Root="HKCU" Key="Software\Classes\.md\OpenWithProgids" Name="MdViewer.Markdown" Type="string" Value="" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\.markdown\OpenWithProgids" Name="MdViewer.Markdown" Type="string" Value="" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\.mdown\OpenWithProgids" Name="MdViewer.Markdown" Type="string" Value="" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\.mkd\OpenWithProgids" Name="MdViewer.Markdown" Type="string" Value="" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\.mkdn\OpenWithProgids" Name="MdViewer.Markdown" Type="string" Value="" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\.mdwn\OpenWithProgids" Name="MdViewer.Markdown" Type="string" Value="" />
+
+        <!-- Voce applicazione (Apri con → Scegli un'altra app) -->
+        <RegistryKey Root="HKCU" Key="Software\Classes\Applications\MdViewer.exe">
+          <RegistryValue Name="FriendlyAppName" Type="string" Value="MdViewer" />
+          <RegistryValue Key="DefaultIcon" Type="string" Value="&quot;[INSTALLFOLDER]MdViewer.exe&quot;,0" />
+          <RegistryValue Key="shell\open\command" Type="string" Value="&quot;[INSTALLFOLDER]MdViewer.exe&quot; &quot;%1&quot;" />
+          <RegistryValue Key="SupportedTypes" Name=".md" Type="string" Value="" />
+          <RegistryValue Key="SupportedTypes" Name=".markdown" Type="string" Value="" />
+          <RegistryValue Key="SupportedTypes" Name=".mdown" Type="string" Value="" />
+          <RegistryValue Key="SupportedTypes" Name=".mkd" Type="string" Value="" />
+          <RegistryValue Key="SupportedTypes" Name=".mkdn" Type="string" Value="" />
+          <RegistryValue Key="SupportedTypes" Name=".mdwn" Type="string" Value="" />
+        </RegistryKey>
+
+        <!-- Capabilities: MdViewer compare in Impostazioni → App predefinite -->
+        <RegistryKey Root="HKCU" Key="Software\MdViewer\Capabilities">
+          <RegistryValue Name="ApplicationName" Type="string" Value="MdViewer" />
+          <RegistryValue Name="ApplicationDescription" Type="string" Value="Lettore Markdown in sola lettura con diagrammi Mermaid" />
+          <RegistryValue Name="ApplicationIcon" Type="string" Value="&quot;[INSTALLFOLDER]MdViewer.exe&quot;,0" />
+          <RegistryValue Key="FileAssociations" Name=".md" Type="string" Value="MdViewer.Markdown" />
+          <RegistryValue Key="FileAssociations" Name=".markdown" Type="string" Value="MdViewer.Markdown" />
+          <RegistryValue Key="FileAssociations" Name=".mdown" Type="string" Value="MdViewer.Markdown" />
+          <RegistryValue Key="FileAssociations" Name=".mkd" Type="string" Value="MdViewer.Markdown" />
+          <RegistryValue Key="FileAssociations" Name=".mkdn" Type="string" Value="MdViewer.Markdown" />
+          <RegistryValue Key="FileAssociations" Name=".mdwn" Type="string" Value="MdViewer.Markdown" />
+        </RegistryKey>
+        <RegistryValue Root="HKCU" Key="Software\RegisteredApplications" Name="MdViewer" Type="string" Value="Software\MdViewer\Capabilities" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

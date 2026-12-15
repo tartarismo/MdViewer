@@ -1,0 +1,16 @@
+<!-- WiX v5 (licenza MS-RL). Non passare a v6+ senza valutare l'EULA OSMF (fee per uso commerciale). -->
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <PropertyGroup>
+    <Version Condition="'$(Version)' == ''">1.0.0</Version>
+    <PublishDir Condition="'$(PublishDir)' == ''">$(MSBuildThisFileDirectory)..\artifacts\publish\</PublishDir>
+    <OutputName>MdViewer-$(Version)</OutputName>
+    <OutputPath>$(MSBuildThisFileDirectory)..\artifacts\</OutputPath>
+    <!-- ICE61: AllowSameVersionUpgrades voluto; ICE91: installazione solo per-utente, voluto -->
+    <SuppressIces>ICE61;ICE91</SuppressIces>
+    <DefineConstants>Version=$(Version);PublishDir=$(PublishDir);IconPath=$(MSBuildThisFileDirectory)..\src\MdViewer\Assets\app.ico</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.Util.wixext" Version="5.0.2" />
+  </ItemGroup>
+</Project>
