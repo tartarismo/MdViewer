@@ -9,7 +9,7 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <AssemblyName>MdViewer</AssemblyName>
     <RootNamespace>MdViewer</RootNamespace>
-    <Version>1.0.1</Version>
+    <Version>1.1.0</Version>
     <Product>MdViewer</Product>
     <Company>tartarismo</Company>
     <Description>Lettore Markdown in sola lettura con supporto Mermaid</Description>

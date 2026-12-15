@@ -68,7 +68,7 @@ public partial class MainWindow : Window
         Loaded += async (_, _) => await InitializeWebViewAsync();
         Closing += (_, _) => SavePlacement();
         Closed += (_, _) => _watcher?.Dispose();
-        Activated += (_, _) => { if (_pageReady) SendState(); };
+        Activated += (_, _) => { if (_pageReady) { _settings.Language = AppSettings.Load().Language; SendState(); } };
     }
 
     // ---------------------------------------------------------------- WebView2
@@ -86,7 +86,7 @@ public partial class MainWindow : Window
         {
             if (IsExportMode) { Application.Current.Shutdown(5); return; }
             MessageBox.Show(this,
-                "Microsoft Edge WebView2 Runtime non è installato.\nScaricalo da https://go.microsoft.com/fwlink/p/?LinkId=2124703",
+                _settings.Text("Microsoft Edge WebView2 Runtime non è installato.\nScaricalo da https://go.microsoft.com/fwlink/p/?LinkId=2124703", "Microsoft Edge WebView2 Runtime is not installed.\nDownload it from https://go.microsoft.com/fwlink/p/?LinkId=2124703"),
                 "MdViewer", MessageBoxButton.OK, MessageBoxImage.Error);
             Close();
             return;
@@ -234,6 +234,14 @@ public partial class MainWindow : Window
                         OpenFromUser(f.Path);
                     break;
 
+                case "setLanguage":
+                    if (Str("language") is string language && language is "it" or "en" or "system")
+                    {
+                        _settings.Language = language;
+                        _settings.Save(languageChanged: true);
+                        SendState();
+                    }
+                    break;
                 case "setTheme":
                     _settings.Theme = Str("theme") ?? "system";
                     _settings.Save();
@@ -255,15 +263,15 @@ public partial class MainWindow : Window
                     break;
                 case "about":
                     var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3);
-                    Notice($"MdViewer {version} — lettore Markdown in sola lettura con diagrammi Mermaid. " +
-                           "Componenti: Markdig, Mermaid, highlight.js, Microsoft Edge WebView2.");
+                    Notice(_settings.Text($"MdViewer {version} — lettore Markdown in sola lettura con diagrammi Mermaid. ", $"MdViewer {version} — read-only Markdown viewer with Mermaid diagrams. ") +
+                           _settings.Text("Componenti: Markdig, Mermaid, highlight.js, Microsoft Edge WebView2.", "Components: Markdig, Mermaid, highlight.js, Microsoft Edge WebView2."));
                     break;
             }
         }
         catch (Exception ex)
         {
             if (IsExportMode) { Application.Current.Shutdown(3); return; }
-            Notice("Errore: " + ex.Message);
+            Notice(_settings.Text("Errore: ", "Error: ") + ex.Message);
         }
     }
 
@@ -283,6 +291,8 @@ public partial class MainWindow : Window
         Post(new
         {
             type = "state",
+            language = _settings.Language,
+            uiLanguage = _settings.UiLanguage,
             theme = _settings.Theme,
             toc = _settings.TocVisible,
             banner,
@@ -303,10 +313,10 @@ public partial class MainWindow : Window
             if (IsExportMode) { Application.Current.Shutdown(7); return; }
             if (keepScroll && _currentPath == fullPath)
             {
-                Notice("Il file è stato eliminato, rinominato o spostato. Viene mostrata l'ultima versione letta.");
+                Notice(_settings.Text("Il file è stato eliminato, rinominato o spostato. Viene mostrata l'ultima versione letta.", "The file was deleted, renamed or moved. Showing the last loaded version."));
                 return;
             }
-            Notice($"File non trovato: {fullPath}");
+            Notice(_settings.Text($"File non trovato: {fullPath}", $"File not found: {fullPath}"));
             return;
         }
 
@@ -317,7 +327,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Notice($"Impossibile leggere il file: {ex.Message}");
+            Notice(_settings.Text($"Impossibile leggere il file: {ex.Message}", $"Could not read the file: {ex.Message}"));
             return;
         }
         if (seq != _loadSeq) return;
@@ -379,7 +389,7 @@ public partial class MainWindow : Window
         if (!File.Exists(path)) return;
         if (!DocumentLocation.IsMarkdown(path) && !path.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
         {
-            Notice($"Non è un file Markdown: {Path.GetFileName(path)}");
+            Notice(_settings.Text($"Non è un file Markdown: {Path.GetFileName(path)}", $"Not a Markdown file: {Path.GetFileName(path)}"));
             return;
         }
         await NavigateToAsync(path, anchor: null);
@@ -410,8 +420,8 @@ public partial class MainWindow : Window
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Apri file Markdown",
-            Filter = "File Markdown (*.md;*.markdown;*.mdown;*.mkd)|*.md;*.markdown;*.mdown;*.mkd;*.mkdn;*.mdwn|File di testo (*.txt)|*.txt|Tutti i file (*.*)|*.*",
+            Title = _settings.Text("Apri file Markdown", "Open Markdown file"),
+            Filter = _settings.Text("File Markdown (*.md;*.markdown;*.mdown;*.mkd)|*.md;*.markdown;*.mdown;*.mkd;*.mkdn;*.mdwn|File di testo (*.txt)|*.txt|Tutti i file (*.*)|*.*", "Markdown files (*.md;*.markdown;*.mdown;*.mkd)|*.md;*.markdown;*.mdown;*.mkd;*.mkdn;*.mdwn|Text files (*.txt)|*.txt|All files (*.*)|*.*"),
             InitialDirectory = _currentPath is not null ? Path.GetDirectoryName(_currentPath) : null,
         };
         if (dialog.ShowDialog(this) == true) OpenFromUser(dialog.FileName);
@@ -453,7 +463,7 @@ public partial class MainWindow : Window
         }
         if (!File.Exists(target))
         {
-            Notice($"Link non valido, file non trovato: {target}");
+            Notice(_settings.Text($"Link non valido, file non trovato: {target}", $"Broken link, file not found: {target}"));
             return;
         }
         if (DocumentLocation.IsMarkdown(target))
@@ -495,7 +505,7 @@ public partial class MainWindow : Window
         if (_currentPath is null) return;
         var dialog = new SaveFileDialog
         {
-            Title = "Esporta PDF",
+            Title = _settings.Text("Esporta PDF", "Export PDF"),
             Filter = "PDF (*.pdf)|*.pdf",
             FileName = Path.GetFileNameWithoutExtension(_currentPath) + ".pdf",
             InitialDirectory = Path.GetDirectoryName(_currentPath),
@@ -526,7 +536,7 @@ public partial class MainWindow : Window
             _pendingPdfPath = null;
             var ok = await _core.PrintToPdfAsync(target, CreatePdfSettings());
             Post(new { type = "endPrint" });
-            Notice(ok ? $"PDF esportato: {target}" : "Esportazione PDF non riuscita.");
+            Notice(ok ? _settings.Text($"PDF esportato: {target}", $"PDF exported: {target}") : _settings.Text("Esportazione PDF non riuscita.", "PDF export failed."));
         }
     }
 

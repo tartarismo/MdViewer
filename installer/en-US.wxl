@@ -1,0 +1,8 @@
+<WixLocalization xmlns="http://wixtoolset.org/schemas/v4/wxl" Culture="en-US" Codepage="1252">
+  <String Id="Language" Value="1033" />
+  <String Id="Summary" Value="MdViewer – read-only Markdown viewer" />
+  <String Id="Downgrade" Value="A newer version of MdViewer is already installed." />
+  <String Id="Description" Value="Read-only Markdown viewer with Mermaid diagrams" />
+  <String Id="Shortcut" Value="Read-only Markdown viewer" />
+  <String Id="Document" Value="Markdown document" />
+</WixLocalization>

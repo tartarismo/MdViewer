@@ -193,3 +193,6 @@ pre.mermaid svg { max-width: 100%; height: auto; }
   .markdown-body a { color: #0969da; }
   ::highlight(find), ::highlight(find-current) { background-color: transparent; color: inherit; }
 }
+
+#language-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 5px 10px; }
+#language { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 4px; }

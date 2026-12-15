@@ -55,6 +55,6 @@ public partial class App : Application
             Shutdown(3);
             return;
         }
-        MessageBox.Show(e.Exception.Message, "MdViewer – errore", MessageBoxButton.OK, MessageBoxImage.Error);
+        MessageBox.Show(e.Exception.Message, AppSettings.Load().Text("MdViewer – errore", "MdViewer – error"), MessageBoxButton.OK, MessageBoxImage.Error);
     }
 }

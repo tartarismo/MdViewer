@@ -3,6 +3,12 @@
 Lettore Markdown per Windows **in sola lettura**, come un lettore PDF: apri un `.md` e vedi solo l'anteprima,
 diagrammi **Mermaid** compresi. Nessun editor.
 
+## Lingua / Language
+
+Dal menu **⋮ → Lingua** puoi scegliere **Sistema**, **Italiano** o **English**. La scelta viene salvata e si applica subito. Con Sistema, MdViewer segue la lingua di visualizzazione di Windows e usa l’inglese se la lingua non è supportata. Il testo dei documenti resta invariato.
+
+Choose **⋮ → Language → System, Italiano or English**. Your choice takes effect immediately and is saved. System uses Italian on Italian Windows installations and English otherwise. Both installers include both interface languages.
+
 ## Funzioni
 
 - Anteprima stile GitHub: tabelle, task list, note a piè di pagina, emoji, HTML semplice, evidenziazione del codice.
@@ -34,7 +40,7 @@ diagrammi **Mermaid** compresi. Nessun editor.
 
 ## Installazione
 
-1. Esegui `MdViewer-<versione>.msi`. Non servono diritti di amministratore: l'app viene installata in `%LocalAppData%\Programs\MdViewer`.
+1. Esegui `MdViewer-<versione>-it-IT.msi`. Non servono diritti di amministratore: l'app viene installata in `%LocalAppData%\Programs\MdViewer`.
 2. Per renderla l'app predefinita: tasto destro su un file `.md` → **Apri con** → **Scegli un'altra app** → *MdViewer* → **Usa sempre**.
    In alternativa usa il pulsante "Imposta come predefinita" nel banner dell'app, che apre Impostazioni → App predefinite.
 
@@ -79,7 +85,7 @@ Diagnostica: con la variabile d'ambiente `MDVIEWER_LOG=<file>`, la console e gli
 - **Sicurezza**: l'HTML nel Markdown è ammesso, ma la CSP blocca script inline ed event handler. Mermaid gira con `securityLevel: strict`. La navigazione è consentita solo verso la pagina interna. DevTools sono disattivati in Release.
 
 ```powershell
-pwsh ./build.ps1 -Version 1.0.0          # test + publish single-file + MSI in artifacts\
+pwsh ./build.ps1 -Version 1.1.0          # test + publish single-file + MSI it-IT ed en-US in artifacts\
 pwsh tools/make-samples.ps1              # campioni generati (file > 2 MB, BOM)
 pwsh tools/smoke-export.ps1 -OutDir C:\temp\pdf   # export PDF dei campioni + errori console
 pwsh tools/make-icon.ps1                 # rigenera app.ico

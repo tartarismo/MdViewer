@@ -16,6 +16,17 @@ public sealed class AppSettings
     public double Width { get; set; } = 1100;
     public double Height { get; set; } = 820;
     public bool Maximized { get; set; }
+    public string Language { get; set; } = "system";
+
+    public string ResolveLanguage(System.Globalization.CultureInfo windowsLanguage) =>
+        Language is "it" or "en" ? Language :
+        windowsLanguage.TwoLetterISOLanguageName == "it" ? "it" : "en";
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string UiLanguage => ResolveLanguage(System.Globalization.CultureInfo.CurrentUICulture);
+
+    public string Text(string italian, string english) => UiLanguage == "it" ? italian : english;
+
     public string Theme { get; set; } = "system";
     public bool TocVisible { get; set; } = true;
     public double Zoom { get; set; } = 1.0;
@@ -38,12 +49,13 @@ public sealed class AppSettings
         return new AppSettings();
     }
 
-    public void Save()
+    public void Save(bool languageChanged = false)
     {
         try
         {
             Directory.CreateDirectory(DataFolder);
             var current = Load();
+            if (!languageChanged) Language = current.Language;
             // Più finestre aperte: si salva l'ultima, senza perdere i flag "una tantum" delle altre
             DefaultBannerDismissed |= current.DefaultBannerDismissed;
             ShellNotified |= current.ShellNotified;

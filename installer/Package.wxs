@@ -13,20 +13,20 @@
            Version="$(var.Version)"
            UpgradeCode="6B0F7C52-3A8E-4D7B-9C61-2F4E8A1D5B30"
            Scope="perUser"
-           Language="1040"
+           Language="!(loc.Language)"
            Codepage="1252"
            Compressed="yes">
 
-    <SummaryInformation Description="MdViewer – lettore Markdown in sola lettura" Manufacturer="tartarismo" />
+    <SummaryInformation Description="!(loc.Summary)" Manufacturer="tartarismo" />
 
-    <MajorUpgrade DowngradeErrorMessage="È già installata una versione più recente di MdViewer." AllowSameVersionUpgrades="yes" />
+    <MajorUpgrade IgnoreLanguage="yes" DowngradeErrorMessage="!(loc.Downgrade)" AllowSameVersionUpgrades="yes" />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
     <Icon Id="AppIcon" SourceFile="$(var.IconPath)" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon" />
     <Property Id="ARPNOMODIFY" Value="1" />
     <Property Id="ARPNOREPAIR" Value="1" />
-    <Property Id="ARPCOMMENTS" Value="Lettore Markdown in sola lettura con diagrammi Mermaid" />
+    <Property Id="ARPCOMMENTS" Value="!(loc.Description)" />
 
     <!-- Cartella dati utente (impostazioni + cache WebView2), rimossa alla disinstallazione -->
     <Property Id="USERDATAFOLDER">
@@ -63,7 +63,7 @@
 
   <Fragment>
     <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder" Guid="E1A7D2B9-46C3-4F58-8B0E-93D6A5C2F710">
-      <Shortcut Id="MdViewerShortcut" Name="MdViewer" Description="Lettore Markdown in sola lettura"
+      <Shortcut Id="MdViewerShortcut" Name="MdViewer" Description="!(loc.Shortcut)"
                 Target="[INSTALLFOLDER]MdViewer.exe" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" />
       <RegistryValue Root="HKCU" Key="Software\MdViewer" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
     </Component>
@@ -74,8 +74,8 @@
       <Component Id="ProgIdRegistration" Directory="INSTALLFOLDER" Guid="0D9B6F43-2C17-4A8E-B5D1-6E3F7A9C2B84">
         <!-- ProgID -->
         <RegistryKey Root="HKCU" Key="Software\Classes\MdViewer.Markdown">
-          <RegistryValue Type="string" Value="Documento Markdown" KeyPath="yes" />
-          <RegistryValue Name="FriendlyTypeName" Type="string" Value="Documento Markdown" />
+          <RegistryValue Type="string" Value="!(loc.Document)" KeyPath="yes" />
+          <RegistryValue Name="FriendlyTypeName" Type="string" Value="!(loc.Document)" />
           <RegistryValue Key="DefaultIcon" Type="string" Value="&quot;[INSTALLFOLDER]MdViewer.exe&quot;,0" />
           <RegistryValue Key="shell\open" Name="FriendlyAppName" Type="string" Value="MdViewer" />
           <RegistryValue Key="shell\open\command" Type="string" Value="&quot;[INSTALLFOLDER]MdViewer.exe&quot; &quot;%1&quot;" />
@@ -105,7 +105,7 @@
         <!-- Capabilities: MdViewer compare in Impostazioni → App predefinite -->
         <RegistryKey Root="HKCU" Key="Software\MdViewer\Capabilities">
           <RegistryValue Name="ApplicationName" Type="string" Value="MdViewer" />
-          <RegistryValue Name="ApplicationDescription" Type="string" Value="Lettore Markdown in sola lettura con diagrammi Mermaid" />
+          <RegistryValue Name="ApplicationDescription" Type="string" Value="!(loc.Description)" />
           <RegistryValue Name="ApplicationIcon" Type="string" Value="&quot;[INSTALLFOLDER]MdViewer.exe&quot;,0" />
           <RegistryValue Key="FileAssociations" Name=".md" Type="string" Value="MdViewer.Markdown" />
           <RegistryValue Key="FileAssociations" Name=".markdown" Type="string" Value="MdViewer.Markdown" />

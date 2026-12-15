@@ -18,6 +18,43 @@
   let renderSeq = 0;
 
   // ---------- Tema ----------
+  let locale;
+  const text = (it, en) => locale === 'en' ? en : it;
+  // Capture interface elements before any Markdown is loaded.
+  const captions = Array.from(document.querySelectorAll('[data-en]'),
+    el => ({ el, it: el.firstChild.nodeValue }));
+  const titles = Array.from(document.querySelectorAll('[data-title-en]'),
+    el => ({ el, it: el.title }));
+
+  function updateThemeTitle() {
+    const labels = {
+      system: text('Tema: sistema', 'Theme: system'),
+      light: text('Tema: chiaro', 'Theme: light'),
+      dark: text('Tema: scuro', 'Theme: dark')
+    };
+    $('btn-theme').title = labels[themeSetting] + text(' (clic per cambiare)', ' (click to change)');
+  }
+
+  function applyLanguage(msg) {
+    $('language').value = ['it', 'en'].includes(msg.language) ? msg.language : 'system';
+    if (locale === msg.uiLanguage) return;
+    locale = msg.uiLanguage;
+    document.documentElement.lang = locale;
+    for (const { el, it } of captions) el.firstChild.nodeValue = text(it, el.dataset.en);
+    for (const { el, it } of titles) el.title = text(it, el.dataset.titleEn);
+    findInput.placeholder = text('Cerca nel documento', 'Find in document');
+    findInput.setAttribute('aria-label', findInput.placeholder);
+    $('toc').setAttribute('aria-label', $('toc-title').textContent);
+    updateThemeTitle();
+    const empty = tocList.querySelector('.empty');
+    if (empty) empty.textContent = text('Nessun titolo', 'No headings');
+    for (const label of content.querySelectorAll('.mermaid-error > b[data-diagram-error]'))
+      label.textContent = diagramError();
+    if (!findbar.hidden) paintFind(false);
+  }
+
+  const diagramError = () => text('Errore nel diagramma Mermaid', 'Mermaid diagram error');
+
   function computeTheme() {
     return themeSetting === 'system' ? (systemDark.matches ? 'dark' : 'light') : themeSetting;
   }
@@ -29,8 +66,7 @@
     document.documentElement.dataset.theme = t;
     $('hljs-light').disabled = t === 'dark';
     $('hljs-dark').disabled = t !== 'dark';
-    const labels = { system: 'Tema: sistema', light: 'Tema: chiaro', dark: 'Tema: scuro' };
-    $('btn-theme').title = labels[themeSetting] + ' (clic per cambiare)';
+    updateThemeTitle();
     await renderMermaid(true);
   }
   systemDark.addEventListener('change', () => applyTheme());
@@ -88,7 +124,7 @@
         await mermaid.run({ nodes: [el] });
       } catch (err) {
         const msg = (err && (err.message || err.str)) || String(err);
-        el.innerHTML = '<div class="mermaid-error"><b>Errore nel diagramma Mermaid</b><br>' +
+        el.innerHTML = '<div class="mermaid-error"><b data-diagram-error>' + diagramError() + '</b><br>' +
           escapeHtml(msg) + '<pre>' + escapeHtml(el.dataset.src) + '</pre></div>';
         el.setAttribute('data-processed', 'error');
       }
@@ -116,7 +152,7 @@
     tocList.innerHTML = '';
     headings = Array.from(content.querySelectorAll('h1, h2, h3, h4')).filter((h) => h.id);
     if (headings.length === 0) {
-      tocList.innerHTML = '<li class="empty">Nessun titolo</li>';
+      tocList.innerHTML = '<li class="empty">' + text('Nessun titolo', 'No headings') + '</li>';
       return;
     }
     const minLevel = Math.min(...headings.map((h) => +h.tagName[1]));
@@ -337,7 +373,7 @@
       else CSS.highlights.delete('find-current');
     }
     const q = findInput.value.trim();
-    findCount.textContent = !q ? '' : matches.length ? `${matchIndex + 1}/${matches.length}` : 'Nessun risultato';
+    findCount.textContent = !q ? '' : matches.length ? `${matchIndex + 1}/${matches.length}` : text('Nessun risultato', 'No matches');
     findbar.classList.toggle('none', !!q && !matches.length);
     if (scroll && matchIndex >= 0) scrollToRange(matches[matchIndex]);
   }
@@ -441,6 +477,12 @@
   cmd('banner-close', () => { $('banner').hidden = true; send('dismissBanner'); });
 
   const menu = $('menu');
+  $('language-row').addEventListener('click', e => e.stopPropagation());
+  $('language').addEventListener('change', e => {
+    send('setLanguage', { language: e.target.value });
+    menu.hidden = true;
+    $('btn-menu').focus();
+  });
   cmd('btn-menu', (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; });
   document.addEventListener('click', () => { menu.hidden = true; });
   menu.addEventListener('click', (e) => {
@@ -450,6 +492,7 @@
 
   // ---------- Tastiera ----------
   window.addEventListener('keydown', (e) => {
+    if (e.target === $('language')) return;
     const k = e.key.toLowerCase();
     const ctrl = e.ctrlKey || e.metaKey;
     let handled = true;
@@ -492,6 +535,7 @@
       case 'empty': showEmpty(); break;
       case 'notice': showNotice(msg.text); break;
       case 'state':
+        applyLanguage(msg);
         if (msg.theme && msg.theme !== themeSetting) { themeSetting = msg.theme; await applyTheme(true); }
         if (typeof msg.toc === 'boolean') setTocVisible(msg.toc);
         if (typeof msg.banner === 'boolean') $('banner').hidden = !msg.banner;
