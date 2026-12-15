@@ -19,7 +19,7 @@ dotnet publish src/MdViewer/MdViewer.csproj -c Release -r win-x64 --self-contain
     -p:PublishSingleFile=true -p:Version=$Version -o $publish
 if ($LASTEXITCODE -ne 0) { throw 'Publish fallito' }
 
-dotnet build installer/MdViewer.Installer.wixproj -c Release -p:Version=$Version -p:PublishDir=$publish
+dotnet build installer/MdViewer.Installer.wixproj -c Release --no-incremental -p:Version=$Version -p:PublishDir=$publish
 if ($LASTEXITCODE -ne 0) { throw 'Build MSI fallita' }
 
 Get-ChildItem artifacts -Filter *.msi -Recurse | Select-Object FullName, @{ n = 'MB'; e = { [math]::Round($_.Length / 1MB, 1) } }

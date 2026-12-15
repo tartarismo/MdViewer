@@ -71,11 +71,12 @@ public class MarkdownRendererTests
     }
 
     [Fact]
-    public void Decode_Latin1_FallbackSenzaEccezioni()
+    public void Decode_Ansi1252_EuroEApostrofoTipografico()
     {
-        var bytes = Encoding.Latin1.GetBytes("perché");
+        // "perché costa 5 € l’uno" in Windows-1252: é=0xE9, €=0x80, ’=0x92
+        var bytes = new byte[] { 0x70, 0x65, 0x72, 0x63, 0x68, 0xE9, 0x20, 0x35, 0x20, 0x80, 0x20, 0x6C, 0x92, 0x75, 0x6E, 0x6F };
 
-        Assert.Equal("perché", MarkdownRenderer.DecodeBytes(bytes));
+        Assert.Equal("perché 5 € l’uno", MarkdownRenderer.DecodeBytes(bytes));
     }
 
     [Fact]

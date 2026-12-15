@@ -22,7 +22,16 @@ public static class MarkdownRenderer
 
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
-    /// <summary>Legge il file: UTF-8 (con o senza BOM), UTF-16 con BOM, altrimenti Latin-1.</summary>
+    // File "ANSI" salvati da Windows in italiano: Windows-1252 (€, ’, “ ” in 0x80–0x9F, che Latin-1 non ha)
+    private static readonly Encoding Ansi = GetWindows1252();
+
+    private static Encoding GetWindows1252()
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        return Encoding.GetEncoding(1252);
+    }
+
+    /// <summary>Legge il file: UTF-8 (con o senza BOM), UTF-16 con BOM, altrimenti Windows-1252.</summary>
     public static string ReadText(string path)
     {
         var bytes = File.ReadAllBytes(path);
@@ -43,7 +52,7 @@ public static class MarkdownRenderer
         }
         catch (DecoderFallbackException)
         {
-            return Encoding.Latin1.GetString(bytes);
+            return Ansi.GetString(bytes);
         }
     }
 

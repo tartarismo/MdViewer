@@ -184,6 +184,7 @@
   async function render(msg) {
     const seq = ++renderSeq;
     const prevScroll = scroller.scrollTop;
+    console.info('[mdviewer] render', msg.fileName, 'keepScroll=' + !!msg.keepScroll);
     $('empty').hidden = true;
     $('notice').hidden = true;
     docBase.href = msg.base;

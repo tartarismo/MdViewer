@@ -55,7 +55,8 @@
         <RegistryValue Root="HKCU" Key="Software\MdViewer" Name="UserDataFolder" Type="string" Value="[LocalAppDataFolder]MdViewer" />
         <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
         <RemoveFolder Id="RemoveProgramsDir" Directory="ProgramsDir" On="uninstall" />
-        <util:RemoveFolderEx On="uninstall" Property="USERDATAFOLDER" />
+        <!-- Solo disinstallazione vera: durante un major upgrade le preferenze restano -->
+        <util:RemoveFolderEx On="uninstall" Property="USERDATAFOLDER" Condition="NOT UPGRADINGPRODUCTCODE" />
       </Component>
     </ComponentGroup>
   </Fragment>
