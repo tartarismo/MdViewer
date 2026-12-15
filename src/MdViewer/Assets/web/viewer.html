@@ -55,6 +55,20 @@
     </div>
   </header>
 
+  <div id="findbar" role="search" hidden>
+    <input id="find-input" type="text" placeholder="Cerca nel documento" aria-label="Cerca nel documento" autocomplete="off" spellcheck="false">
+    <span id="find-count"></span>
+    <button id="find-prev" class="tb" title="Precedente (Maiusc+Invio)">
+      <svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>
+    </button>
+    <button id="find-next" class="tb" title="Successivo (Invio)">
+      <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <button id="find-close" class="tb" title="Chiudi (Esc)">
+      <svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>
+    </button>
+  </div>
+
   <div id="banner" hidden>
     <span>MdViewer non è l'app predefinita per i file <b>.md</b>.</span>
     <button id="banner-set">Imposta come predefinita</button>
@@ -63,7 +77,7 @@
 
   <div id="layout">
     <nav id="toc" aria-label="Indice"><div id="toc-title">Indice</div><ul id="toc-list"></ul></nav>
-    <main id="scroller">
+    <main id="scroller" tabindex="-1">
       <div id="notice" hidden></div>
       <article id="content" class="markdown-body"></article>
       <section id="empty" hidden>

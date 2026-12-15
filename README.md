@@ -8,7 +8,7 @@ diagrammi **Mermaid** compresi. Nessun editor.
 - Anteprima stile GitHub: tabelle, task list, note a piè di pagina, emoji, HTML semplice, evidenziazione del codice.
 - Diagrammi Mermaid offline. Se un diagramma contiene un errore, al suo posto compare il messaggio d'errore e il resto del documento si vede normalmente.
 - Indice laterale con la sezione corrente evidenziata.
-- Ricerca con Ctrl+F (barra nativa di WebView2).
+- Ricerca con Ctrl+F: evidenzia tutte le occorrenze, Invio/F3 per la successiva, Maiusc+Invio/Maiusc+F3 per la precedente, Esc per chiudere.
 - Stampa con Ctrl+P ed esportazione PDF con Ctrl+Maiusc+S. La stampa è sempre in tema chiaro.
 - Ricarica automatica quando il file cambia su disco, mantenendo la posizione di scroll.
 - Link:
@@ -23,6 +23,8 @@ diagrammi **Mermaid** compresi. Nessun editor.
 |---|---|
 | Ctrl+O | Apri |
 | Ctrl+F | Cerca |
+| F3 / Maiusc+F3 | Occorrenza successiva / precedente |
+| Ctrl +/−/0 | Zoom |
 | Ctrl+P | Stampa |
 | Ctrl+Maiusc+S | Esporta PDF |
 | Ctrl+Maiusc+T | Mostra/nascondi indice |

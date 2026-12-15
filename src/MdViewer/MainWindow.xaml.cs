@@ -107,6 +107,10 @@ public partial class MainWindow : Window
         s.IsWebMessageEnabled = true;
         s.IsZoomControlEnabled = true;
         s.IsSwipeNavigationEnabled = false;
+        // Tutte le scorciatoie passano da viewer.js: niente stampa/ricerca/ricarica native del browser,
+        // che salterebbero la preparazione (tema chiaro in stampa) o perderebbero il focus.
+        // Copia, Seleziona tutto e Ctrl+rotellina restano attivi.
+        s.AreBrowserAcceleratorKeysEnabled = false;
 
         _assets = new AppAssetServer(_core, environment);
         _core.NavigationStarting += OnNavigationStarting;
@@ -120,11 +124,8 @@ public partial class MainWindow : Window
         };
 
         Web.ZoomFactor = Math.Clamp(_settings.Zoom, ZoomSteps[0], ZoomSteps[^1]);
-        Web.ZoomFactorChanged += (_, _) =>
-        {
-            _settings.Zoom = Web.ZoomFactor;
-            SendState();
-        };
+        // Ctrl+rotellina (lo zoom impostato da codice è gestito in ChangeZoom)
+        Web.ZoomFactorChanged += (_, _) => OnZoomChanged();
 
         if (!IsExportMode && ShellIntegration.IsRegistered() && !_settings.ShellNotified)
         {
@@ -204,6 +205,9 @@ public partial class MainWindow : Window
             {
                 case "ready":
                     _pageReady = true;
+                    // Senza focus esplicito la tastiera resta sulla cornice WPF: Ctrl+F, PagGiù ecc.
+                    // funzionerebbero solo dopo un clic nel documento
+                    if (!IsExportMode) Web.Focus();
                     SendState();
                     if (_currentPath is not null) await LoadDocumentAsync(_currentPath, keepScroll: false);
                     else Post(new { type = "empty" });
@@ -217,7 +221,6 @@ public partial class MainWindow : Window
                 case "reload": if (_currentPath is not null) await LoadDocumentAsync(_currentPath, keepScroll: true); break;
                 case "back": await GoBackAsync(); break;
                 case "close": Close(); break;
-                case "find": await StartFindAsync(); break;
                 case "zoom": ChangeZoom(root.GetProperty("delta").GetInt32()); break;
                 case "print": if (_currentPath is not null) Post(new { type = "preparePrint", kind = "print" }); break;
                 case "exportPdf": RequestPdfExport(); break;
@@ -464,22 +467,7 @@ public partial class MainWindow : Window
             Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{target}\"") { UseShellExecute = true });
     }
 
-    // ---------------------------------------------------------------- Cerca, zoom
-
-    private async Task StartFindAsync()
-    {
-        if (_core is null) return;
-        try
-        {
-            var options = _core.Environment.CreateFindOptions();
-            options.FindTerm = string.Empty;
-            await _core.Find.StartAsync(options);
-        }
-        catch
-        {
-            Notice("Ricerca non disponibile con questa versione di WebView2.");
-        }
-    }
+    // ---------------------------------------------------------------- Zoom
 
     private void ChangeZoom(int delta)
     {
@@ -489,6 +477,13 @@ public partial class MainWindow : Window
         else if (delta > 0) next = ZoomSteps.FirstOrDefault(z => z > current + 0.001, ZoomSteps[^1]);
         else next = ZoomSteps.LastOrDefault(z => z < current - 0.001, ZoomSteps[0]);
         Web.ZoomFactor = next;
+        OnZoomChanged(); // impostato da codice: ZoomFactorChanged non sempre scatta
+    }
+
+    private void OnZoomChanged()
+    {
+        _settings.Zoom = Web.ZoomFactor;
+        SendState();
     }
 
     // ---------------------------------------------------------------- Stampa / PDF

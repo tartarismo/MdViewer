@@ -204,10 +204,13 @@
     if (msg.keepScroll) scroller.scrollTop = prevScroll;
     else if (msg.anchor) scrollToId(msg.anchor);
     updateTocCurrent();
+    if (!findbar.hidden) { runFind(msg.keepScroll); paintFind(false); }
+    else if (!msg.keepScroll) scroller.focus({ preventScroll: true }); // PagGiù/frecce subito attive
     send('rendered');
   }
 
   function showEmpty() {
+    closeFind();
     content.innerHTML = '';
     tocList.innerHTML = '';
     headings = [];
@@ -248,6 +251,156 @@
     if (e.button === 3) { e.preventDefault(); send('back'); }
   });
 
+  // ---------- Cerca (Ctrl+F) ----------
+  // Barra propria: quella nativa di WebView2 non riceve il focus e, chiusa con Esc, lo trattiene
+  // in una finestra nascosta (i tasti successivi andavano persi).
+  const findbar = $('findbar');
+  const findInput = $('find-input');
+  const findCount = $('find-count');
+  const canHighlight = typeof CSS !== 'undefined' && !!CSS.highlights && typeof Highlight === 'function';
+  const MAX_MATCHES = 5000;
+  let matches = [];
+  let matchIndex = -1;
+  let findTimer = 0;
+  let findDirty = false;
+  let findOrigin = 0;
+
+  function textIndex() {
+    const nodes = [];
+    const starts = [];
+    let text = '';
+    const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT, {
+      acceptNode(n) {
+        const p = n.parentElement;
+        if (!n.data.length || !p || p.closest('svg, pre.mermaid, script, style')) return NodeFilter.FILTER_REJECT;
+        return p.getClientRects().length ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      },
+    });
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      nodes.push(n);
+      starts.push(text.length);
+      text += n.data;
+    }
+    return { nodes, starts, text };
+  }
+
+  function nodeAt(starts, idx) {
+    let lo = 0;
+    let hi = starts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (starts[mid] <= idx) lo = mid; else hi = mid - 1;
+    }
+    return lo;
+  }
+
+  function runFind(keepIndex) {
+    findDirty = false;
+    clearTimeout(findTimer);
+    const q = findInput.value.trim();
+    const prev = matchIndex;
+    // Mentre si digita la ricerca riparte dal risultato attuale (o dal punto di apertura), senza saltare avanti
+    const anchor = prev >= 0 && matches[prev] ? absTop(matches[prev]) : findOrigin;
+    matches = [];
+    if (q) {
+      const { nodes, starts, text } = textIndex();
+      const pattern = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+      const re = new RegExp(pattern, 'gi');
+      let m;
+      while ((m = re.exec(text)) && matches.length < MAX_MATCHES) {
+        const end = m.index + m[0].length;
+        const a = nodeAt(starts, m.index);
+        const b = nodeAt(starts, end - 1);
+        const r = document.createRange();
+        r.setStart(nodes[a], m.index - starts[a]);
+        r.setEnd(nodes[b], end - starts[b]);
+        matches.push(r);
+      }
+    }
+    if (!matches.length) matchIndex = -1;
+    else if (keepIndex && prev >= 0) matchIndex = Math.min(prev, matches.length - 1);
+    else {
+      const i = matches.findIndex((r) => absTop(r) >= anchor - 1);
+      matchIndex = i < 0 ? 0 : i;
+    }
+  }
+
+  // Posizione verticale di un range rispetto all'inizio del documento
+  function absTop(r) {
+    return r.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+  }
+
+  function paintFind(scroll) {
+    if (canHighlight) {
+      CSS.highlights.set('find', new Highlight(...matches));
+      if (matchIndex >= 0) CSS.highlights.set('find-current', new Highlight(matches[matchIndex]));
+      else CSS.highlights.delete('find-current');
+    }
+    const q = findInput.value.trim();
+    findCount.textContent = !q ? '' : matches.length ? `${matchIndex + 1}/${matches.length}` : 'Nessun risultato';
+    findbar.classList.toggle('none', !!q && !matches.length);
+    if (scroll && matchIndex >= 0) scrollToRange(matches[matchIndex]);
+  }
+
+  function scrollToRange(r) {
+    const pre = r.startContainer.parentElement && r.startContainer.parentElement.closest('pre, table');
+    if (pre && pre.scrollWidth > pre.clientWidth) {
+      const pr = pre.getBoundingClientRect();
+      const rr = r.getBoundingClientRect();
+      if (rr.left < pr.left || rr.right > pr.right) pre.scrollLeft += rr.left - pr.left - pr.width / 3;
+    }
+    const rect = r.getBoundingClientRect();
+    const box = scroller.getBoundingClientRect();
+    if (rect.top < box.top + 30 || rect.bottom > box.bottom - 30) {
+      scroller.scrollTop += rect.top - box.top - box.height / 3;
+    }
+  }
+
+  function stepFind(dir) {
+    if (findDirty) { runFind(false); paintFind(true); return; }
+    if (!matches.length) return;
+    matchIndex = (matchIndex + dir + matches.length) % matches.length;
+    paintFind(true);
+  }
+
+  function openFind() {
+    if (!$('empty').hidden) return;
+    const sel = String(window.getSelection() || '').trim();
+    const wasHidden = findbar.hidden;
+    if (wasHidden) { findOrigin = scroller.scrollTop; matchIndex = -1; }
+    findbar.hidden = false;
+    const useSel = sel && sel.length <= 100 && !sel.includes('\n') && sel !== findInput.value.trim();
+    if (useSel) findInput.value = sel;
+    if (useSel || (wasHidden && findInput.value.trim())) {
+      runFind(false);
+      paintFind(true);
+    }
+    findInput.focus();
+    findInput.select();
+  }
+
+  function closeFind() {
+    if (findbar.hidden) return;
+    findbar.hidden = true;
+    clearTimeout(findTimer);
+    matches = [];
+    matchIndex = -1;
+    if (canHighlight) { CSS.highlights.delete('find'); CSS.highlights.delete('find-current'); }
+    scroller.focus({ preventScroll: true });
+  }
+
+  findInput.addEventListener('input', () => {
+    findDirty = true;
+    clearTimeout(findTimer);
+    findTimer = setTimeout(() => { runFind(false); paintFind(true); }, 150);
+  });
+  findInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); stepFind(e.shiftKey ? -1 : 1); }
+  });
+  $('find-prev').addEventListener('click', () => { stepFind(-1); findInput.focus(); });
+  $('find-next').addEventListener('click', () => { stepFind(1); findInput.focus(); });
+  $('find-close').addEventListener('click', () => closeFind());
+
   // ---------- Stampa ----------
   async function preparePrint(kind) {
     // Stampa sempre in tema chiaro (diagrammi compresi), poi ripristina
@@ -272,7 +425,7 @@
   });
   cmd('btn-open', () => send('open'));
   cmd('empty-open', () => send('open'));
-  cmd('btn-find', () => send('find'));
+  cmd('btn-find', () => openFind());
   cmd('btn-zoom-in', () => send('zoom', { delta: 1 }));
   cmd('btn-zoom-out', () => send('zoom', { delta: -1 }));
   cmd('btn-zoom-reset', () => send('zoom', { delta: 0 }));
@@ -305,11 +458,18 @@
     else if (ctrl && e.shiftKey && k === 's') send('exportPdf');
     else if (ctrl && !e.shiftKey && k === 's') { /* niente "Salva pagina" */ }
     else if (ctrl && e.shiftKey && k === 't') $('btn-toc').click();
-    else if (ctrl && !e.shiftKey && k === 'f') send('find');
+    else if (ctrl && !e.shiftKey && k === 'f') openFind();
+    else if (k === 'f3') { if (findbar.hidden) openFind(); else stepFind(e.shiftKey ? -1 : 1); }
+    else if (ctrl && (k === '0' || e.code === 'Numpad0')) send('zoom', { delta: 0 });
+    else if (ctrl && (k === '+' || k === '=' || e.code === 'NumpadAdd')) send('zoom', { delta: 1 });
+    else if (ctrl && (k === '-' || e.code === 'NumpadSubtract')) send('zoom', { delta: -1 });
     else if (ctrl && k === 'w') send('close');
     else if (k === 'f5' || (ctrl && k === 'r')) send('reload');
     else if (e.altKey && k === 'arrowleft') send('back');
-    else if (k === 'escape') { menu.hidden = true; handled = false; }
+    else if (k === 'escape') {
+      menu.hidden = true;
+      if (findbar.hidden) handled = false; else closeFind();
+    }
     else handled = false;
     if (handled) e.preventDefault();
   }, true);

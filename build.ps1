@@ -1,7 +1,7 @@
 # Build completa: test → publish self-contained single-file → MSI per-utente in artifacts\
-# Uso: pwsh ./build.ps1 [-Version 1.0.0] [-SkipTests]
+# Uso: pwsh ./build.ps1 [-Version 1.0.1] [-SkipTests]
 param(
-    [string] $Version = '1.0.0',
+    [string] $Version = '1.0.1',
     [switch] $SkipTests
 )
 $ErrorActionPreference = 'Stop'
