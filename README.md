@@ -84,3 +84,9 @@ pwsh tools/make-samples.ps1              # campioni generati (file > 2 MB, BOM)
 pwsh tools/smoke-export.ps1 -OutDir C:\temp\pdf   # export PDF dei campioni + errori console
 pwsh tools/make-icon.ps1                 # rigenera app.ico
 ```
+
+## Licenza
+
+MdViewer è distribuito con licenza [MIT](LICENSE).
+
+Le librerie incluse in `src/MdViewer/Assets/web/vendor/` mantengono le proprie licenze: Mermaid (MIT) e highlight.js (BSD-3-Clause). I testi sono nella stessa cartella; le versioni sono in `vendor/VERSIONS.md`.
