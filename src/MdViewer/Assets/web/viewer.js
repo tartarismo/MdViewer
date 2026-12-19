@@ -116,7 +116,7 @@
     if (nodes.length === 0) return;
     mermaid.initialize(mermaidConfig());
     for (const el of nodes) {
-      if (el.dataset.src === undefined) el.dataset.src = el.textContent;
+      if (el.dataset.src === undefined) el.dataset.src = escapeHtml(el.textContent || '');
       if (el.hasAttribute('data-processed') && !rerender) continue;
       el.removeAttribute('data-processed');
       el.textContent = el.dataset.src;
