@@ -110,22 +110,28 @@
     return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
+  const mermaidSources = new WeakMap();
+
   async function renderMermaid(rerender) {
     if (typeof mermaid === 'undefined') return;
     const nodes = Array.from(content.querySelectorAll('pre.mermaid'));
     if (nodes.length === 0) return;
     mermaid.initialize(mermaidConfig());
     for (const el of nodes) {
-      if (el.dataset.src === undefined) el.dataset.src = el.textContent;
+      let source = mermaidSources.get(el);
+      if (source === undefined) {
+        source = el.textContent || '';
+        mermaidSources.set(el, source);
+      }
       if (el.hasAttribute('data-processed') && !rerender) continue;
       el.removeAttribute('data-processed');
-      el.textContent = el.dataset.src;
+      el.textContent = source;
       try {
         await mermaid.run({ nodes: [el] });
       } catch (err) {
         const msg = (err && (err.message || err.str)) || String(err);
         el.innerHTML = '<div class="mermaid-error"><b data-diagram-error>' + diagramError() + '</b><br>' +
-          escapeHtml(msg) + '<pre>' + escapeHtml(el.dataset.src) + '</pre></div>';
+          escapeHtml(msg) + '<pre>' + escapeHtml(source) + '</pre></div>';
         el.setAttribute('data-processed', 'error');
       }
     }
